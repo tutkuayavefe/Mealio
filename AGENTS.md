@@ -1,11 +1,8 @@
 # Project instructions
 
 ## Project context
-- Mealio is a personal, local-first meal and ingredient library. Suggestions must come only from meals saved in this local library; never invent recipes or imply unsaved recipes are stored.
-- The MVP uses dependency-free HTML, CSS, and JavaScript ES modules. The browser serves the app; there is no remote backend or account.
-- Persist structured records and uploaded photos in IndexedDB. Ingredients have reusable stable IDs; meals refer to ingredient IDs. Normalize names for duplicate prevention while preserving user-facing spelling.
-- Inspect the relevant code before changing it. Follow the current architecture and document deliberate changes here.
-- Keep the app useful on mobile and desktop, support keyboard use, label form controls, and provide clear validation and empty states.
+- Mealio uses a two-person Supabase household with RLS and private photos. Blank settings enable isolated IndexedDB development. Never publish account emails, activation codes or privileged keys.
+- Match only saved recipes whose entire ingredient set is available. Preserve Turkish search, keyboard navigation and mobile layouts.
 
 ## Agent workflow
 - For feature requests, coordinate through `team-lead` and delegate bounded work to the relevant specialists in `.github/agents/`.

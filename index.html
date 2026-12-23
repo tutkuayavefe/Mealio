@@ -14,7 +14,21 @@
       <a class="brand" href="#top" aria-label="Mealio ana sayfa"><span class="brand-mark" aria-hidden="true">m</span><span>mealio</span></a>
       <div class="topbar-note"><span class="live-dot"></span> Kendi mutfak arşivin</div>
       <button class="button button-dark top-add" type="button" data-action="new-meal"><span aria-hidden="true">＋</span> Yemek ekle</button>
+      <button id="logout" class="text-button" hidden>Çıkış</button>
     </header>
+    <dialog id="login" aria-labelledby="login-title">
+      <form class="meal-form" method="dialog">
+        <h2 id="login-title">Ortak tarif defteri</h2>
+        <label>E-posta<input class="field-input" type="email" name="email" autocomplete="username" required></label>
+        <label>Şifre<input class="field-input" type="password" name="password" autocomplete="current-password" required></label>
+        <details><summary>İlk kez mi giriş yapıyorsun?</summary>
+          <p>Yukarıya e-postanı ve belirlediğin yeni şifreyi yaz. En az 12 karakter kullan. Aşağıya sana ait tek kullanımlık kodu gir.</p>
+          <label>Etkinleştirme kodu<input class="field-input" type="password" name="activation" autocomplete="one-time-code"></label>
+        </details>
+        <p role="alert"></p>
+        <button class="button button-dark">Giriş yap</button>
+      </form>
+    </dialog>
 
     <main id="top" class="page-shell">
       <section class="intro" aria-labelledby="page-title">
@@ -34,7 +48,7 @@
       <section class="workspace" aria-label="Yemek arama ve arşiv">
         <aside class="search-panel">
           <div class="panel-title-row"><h2>Ne var elinde?</h2><span class="step-icon" aria-hidden="true">⌕</span></div>
-          <p class="panel-hint">Malzemeleri seçerek kendi yemeklerinde ara.</p>
+          <p class="panel-hint">Evdekileri seç. Sadece tüm malzemeleri elinde olan tarifleri gösterelim.</p>
           <label class="search-label" for="meal-search">Yemek veya malzeme ara</label>
           <div class="search-box"><span aria-hidden="true">⌕</span><input id="meal-search" type="search" placeholder="Örn. tavuk, makarna..." autocomplete="off" /><button class="clear-search" type="button" aria-label="Aramayı temizle" hidden>×</button></div>
           <div class="filter-heading"><span>Malzemeler</span><span class="filter-count" data-selected-count>0 seçili</span></div>
@@ -69,7 +83,7 @@
         <textarea class="field-input field-textarea" id="meal-instructions" name="instructions" rows="4" placeholder="Kısaca pişirme notlarını yaz…"></textarea>
         <div class="field-label photo-label">Yemek fotoğrafı <span class="optional">İsteğe bağlı</span></div>
         <label class="photo-picker" for="meal-photo"><span class="photo-plus" aria-hidden="true">＋</span><span data-photo-label>Bir fotoğraf seç</span><span class="photo-preview" data-photo-preview></span><input id="meal-photo" name="photo" type="file" accept="image/*" /></label>
-        <button class="text-button photo-remove" type="button" data-action="remove-photo" hidden>Mevcut fotoğrafı kaldır</button>
+        <button class="text-button photo-remove" type="button" data-action="remove-photo" hidden>Fotoğrafı kaldır</button>
         <p class="form-error" data-form-error role="alert" hidden></p>
         <div class="dialog-actions"><button class="button button-quiet" type="button" data-action="close-dialog">Vazgeç</button><button class="button button-dark" type="submit" data-save-button>Yemeği kaydet</button></div>
       </form>
