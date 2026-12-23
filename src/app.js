@@ -1,4 +1,5 @@
-import { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } from './store.js';
+import { cloud, authenticate } from './cloud-client.js';
+const { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } = await import(cloud ? './cloud-store.js' : './store.js');
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const els = {
@@ -17,7 +18,7 @@ let previewUrl = null;
 let removeExistingPhoto = false;
 const imageUrls = new WeakMap();
 
-function normalized(value) { return String(value ?? '').trim().toLocaleLowerCase('tr'); }
+function normalized(value) { return String(value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('tr'); }
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
@@ -31,16 +32,16 @@ function mealIngredientIds(meal) {
 function namesFor(meal) { return mealIngredientIds(meal).map(id => data.ingredients.find(item => item.id === id)?.name ?? ingredientName(id)).filter(Boolean); }
 function textMatches(meal, query) {
   if (!query) return true;
-  const haystack = [meal.name, ...namesFor(meal)].join(' ').toLocaleLowerCase('tr');
+  const haystack = normalized([meal.name, ...namesFor(meal)].join(' '));
   return haystack.includes(normalized(query));
 }
 function visibleMeals() {
   const query = els.search.value;
   return data.meals.map(meal => {
     const ids = mealIngredientIds(meal);
-    const matched = [...selected].filter(id => ids.includes(id)).length;
-    return { meal, matched };
-  }).filter(item => textMatches(item.meal, query) && (!selected.size || item.matched > 0))
+    const matched = ids.filter(id => selected.has(id)).length;
+    return { meal, matched, required: ids.length };
+  }).filter(item => textMatches(item.meal, query) && (!selected.size || (item.required > 0 && item.matched === item.required)))
     .sort((a, b) => b.matched - a.matched || normalized(a.meal.name).localeCompare(normalized(b.meal.name), 'tr'));
 }
 function imageUrl(meal) {
@@ -67,7 +68,7 @@ function renderIngredients() {
 }
 function renderMeals() {
   const results = visibleMeals();
-  els.resultCount.textContent = `${results.length} ${results.length === 1 ? 'yemek' : 'yemek'}`;
+  els.resultCount.textContent = `${results.length} yemek`;
   els.clearSearch.hidden = !els.search.value;
   if (results.length) {
     els.meals.innerHTML = results.map(({ meal, matched }) => {
@@ -75,12 +76,12 @@ function renderMeals() {
       const src = imageUrl(meal);
       return `<article class="meal-card" tabindex="0" role="button" data-meal-id="${escapeHTML(meal.id)}" aria-label="${escapeHTML(meal.name)} detayını aç">
         <div class="meal-photo">${src ? `<img src="${escapeHTML(src)}" alt="${escapeHTML(meal.name)}" loading="lazy">` : '<span class="meal-placeholder" aria-hidden="true">✳</span>'}</div>
-        <div class="meal-body"><h3 class="meal-title">${escapeHTML(meal.name)}</h3><div class="meal-tags">${names.slice(0, 3).map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}${names.length > 3 ? `<span class="meal-tag more">+${names.length - 3}</span>` : ''}</div>${selected.size ? `<p class="match-note">${matched} seçili malzemeyle eşleşiyor</p>` : ''}</div>
+        <div class="meal-body"><h3 class="meal-title">${escapeHTML(meal.name)}</h3><div class="meal-tags">${names.slice(0, 3).map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}${names.length > 3 ? `<span class="meal-tag more">+${names.length - 3}</span>` : ''}</div>${selected.size ? `<p class="match-note">Tüm malzemeler hazır (${matched}/${matched})</p>` : ''}</div>
       </article>`;
     }).join('');
   } else {
     const hasFilters = Boolean(els.search.value || selected.size);
-    els.meals.innerHTML = `<div class="empty-state"><span class="empty-mark" aria-hidden="true">${hasFilters ? '⌕' : '✳'}</span><h3>${hasFilters ? 'Bu malzemelerle yemek bulamadık' : 'Tarif defterin henüz boş'}</h3><p>${hasFilters ? 'Aramayı değiştirebilir ya da seçtiğin malzemeleri azaltabilirsin. Burada yalnızca kendi kaydettiğin yemekler görünür.' : 'Sevdiğin yemekleri ekle; malzemelerin hazır olduğunda burada buluşalım.'}</p><button class="button button-dark" type="button" data-action="${hasFilters ? 'clear-filters' : 'new-meal'}">${hasFilters ? 'Aramayı temizle' : 'İlk yemeğini ekle'}</button></div>`;
+    els.meals.innerHTML = `<div class="empty-state"><span class="empty-mark" aria-hidden="true">${hasFilters ? '⌕' : '✳'}</span><h3>${hasFilters ? 'Uygun tarif bulamadık' : 'Tarif defterin henüz boş'}</h3><p>${hasFilters ? 'Aramayı değiştir veya evinde bulunan diğer malzemeleri de seç. Burada yalnızca kendi kaydettiğin yemekler görünür.' : 'Sevdiğin yemekleri ekle; malzemelerin hazır olduğunda burada buluşalım.'}</p><button class="button button-dark" type="button" data-action="${hasFilters ? 'clear-filters' : 'new-meal'}">${hasFilters ? 'Aramayı temizle' : 'İlk yemeğini ekle'}</button></div>`;
   }
 }
 function renderFormIngredients() {
@@ -88,7 +89,7 @@ function renderFormIngredients() {
   els.formIngredients.innerHTML = data.ingredients.length ? data.ingredients.map(item => `<label class="form-ingredient"><input type="checkbox" name="ingredientIds" value="${escapeHTML(item.id)}" ${current.has(item.id) ? 'checked' : ''}><span>${escapeHTML(item.name)}</span></label>`).join('') : '<p class="ingredient-empty">Önce bir malzeme ekle.</p>';
 }
 function openMealForm(meal = null) {
-  els.form.reset(); els.formError.hidden = true; els.formError.textContent = '';
+  els.form.dataset.version = meal?.updatedAt ?? ""; els.form.reset(); els.formError.hidden = true; els.formError.textContent = '';
   els.form.elements.id.value = meal?.id ?? '';
   els.form.elements.name.value = meal?.name ?? '';
   els.form.elements.instructions.value = meal?.instructions ?? '';
@@ -98,10 +99,10 @@ function openMealForm(meal = null) {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   removeExistingPhoto = false;
   const existingPhoto = meal?.photo instanceof Blob ? meal.photo : null;
-  previewUrl = existingPhoto ? URL.createObjectURL(existingPhoto) : null;
+  previewUrl = existingPhoto ? URL.createObjectURL(existingPhoto) : meal?.photoUrl ?? null;
   els.photoPreview.innerHTML = previewUrl ? `<img src="${escapeHTML(previewUrl)}" alt="Mevcut yemek fotoğrafı">` : '';
-  els.photoLabel.textContent = existingPhoto ? 'Yeni fotoğraf seç' : 'Bir fotoğraf seç';
-  els.photoRemove.hidden = !existingPhoto;
+  els.photoLabel.textContent = previewUrl ? 'Yeni fotoğraf seç' : 'Bir fotoğraf seç';
+  els.photoRemove.hidden = !previewUrl;
   renderFormIngredients();
   const ingredientIds = new Set(mealIngredientIds(meal ?? {}));
   els.form.querySelectorAll('[name="ingredientIds"]').forEach(input => { input.checked = ingredientIds.has(input.value); });
@@ -112,7 +113,12 @@ function toast(message) {
   els.toast.textContent = message; els.toast.classList.add('visible');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => els.toast.classList.remove('visible'), 2400);
 }
-async function refresh() { setData(await listData()); }
+let revision = 0;
+async function refresh() {
+  const request = ++revision;
+  const snapshot = await listData();
+  if (request === revision) setData(snapshot);
+}
 async function createIngredient(rawName) {
   const name = rawName.trim();
   if (!name) return null;
@@ -131,12 +137,55 @@ function openDetails(id) {
   els.detailDialog.showModal();
 }
 
-document.addEventListener('click', async event => {
+function showFormError(message) {
+  els.formError.textContent = message;
+  els.formError.hidden = false;
+}
+
+const inlineName = $('#new-ingredient-name');
+const inlineButton = $('[data-action="add-inline-ingredient"]');
+inlineName.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    inlineButton.click();
+  }
+});
+
+async function addInlineIngredient() {
+  if (!inlineName.value.trim()) { inlineName.focus(); return; }
+  els.formError.hidden = true;
+  inlineButton.disabled = true;
+  inlineName.readOnly = true;
+  try {
+    const created = await createIngredient(inlineName.value);
+    const checkbox = [...els.form.querySelectorAll('[name="ingredientIds"]')]
+      .find(input => input.value === created.id);
+    if (!checkbox) throw new Error('Malzeme seçilemedi. Lütfen tekrar dene.');
+    checkbox.checked = true;
+    inlineName.value = '';
+  } finally {
+    inlineButton.disabled = false;
+    inlineName.readOnly = false;
+    inlineName.focus();
+  }
+}
+
+document.addEventListener('click', event => {
+  handleClick(event).catch(error => {
+    const message = error.message || 'İşlem tamamlanamadı. Lütfen tekrar dene.';
+    if (els.mealDialog.open) showFormError(message);
+    else window.alert(message);
+  });
+});
+
+async function handleClick(event) {
   const ingredientButton = event.target.closest('[data-ingredient]');
   if (ingredientButton) {
     const id = ingredientButton.dataset.ingredient;
     selected.has(id) ? selected.delete(id) : selected.add(id);
-    renderIngredients(); renderMeals(); return;
+    renderIngredients(); renderMeals();
+    els.ingredientList.querySelector('[data-ingredient="' + CSS.escape(id) + '"]')?.focus();
+    return;
   }
   const remove = event.target.closest('[data-remove-ingredient]');
   if (remove) { selected.delete(remove.dataset.removeIngredient); renderIngredients(); renderMeals(); return; }
@@ -159,32 +208,25 @@ document.addEventListener('click', async event => {
         break;
       }
       case 'edit-meal': {
-        const meal = await getMeal(action.dataset.id) ?? data.meals.find(item => item.id === action.dataset.id);
+        await refresh();
+        const meal = data.meals.find(item => item.id === action.dataset.id);
+        if (!meal) { els.detailDialog.close(); throw new Error('Tarif silinmiş.'); }
         els.detailDialog.close(); openMealForm(meal); break;
       }
       case 'delete-meal': {
         const meal = data.meals.find(item => item.id === action.dataset.id);
         if (meal && window.confirm(`“${meal.name}” yemeğini silmek istiyor musun?`)) {
-          await deleteMeal(meal.id); els.detailDialog.close(); await refresh(); toast('Yemek silindi.');
+          await deleteMeal(meal.id,meal.updatedAt); els.detailDialog.close(); await refresh(); toast('Yemek silindi.');
         }
         break;
       }
-      case 'add-inline-ingredient': {
-        const input = $('#new-ingredient-name');
-        if (!input.value.trim()) { input.focus(); break; }
-        await createIngredient(input.value);
-        const created = data.ingredients.find(item => normalized(item.name) === normalized(input.value));
-        renderFormIngredients();
-        const checkbox = created && els.form.querySelector(`[name="ingredientIds"][value="${CSS.escape(created.id)}"]`);
-        if (checkbox) checkbox.checked = true;
-        input.value = ''; input.focus(); break;
-      }
+      case 'add-inline-ingredient': await addInlineIngredient(); break;
     }
     return;
   }
   const card = event.target.closest('[data-meal-id]');
   if (card) openDetails(card.dataset.mealId);
-});
+}
 els.meals.addEventListener('keydown', event => {
   const card = event.target.closest('[data-meal-id]');
   if (card && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openDetails(card.dataset.mealId); }
@@ -193,6 +235,8 @@ els.search.addEventListener('input', renderMeals);
 els.clearSearch.addEventListener('click', () => { els.search.value = ''; renderMeals(); els.search.focus(); });
 els.photo.addEventListener('change', () => {
   const file = els.photo.files?.[0];
+  if (!file) return;
+  els.photoRemove.hidden = false;
   removeExistingPhoto = false;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = file ? URL.createObjectURL(file) : null;
@@ -201,13 +245,20 @@ els.photo.addEventListener('change', () => {
 });
 els.form.addEventListener('submit', async event => {
   event.preventDefault(); els.formError.hidden = true;
+  if (inlineButton.disabled || $('[data-save-button]').disabled) return;
+  if (!els.form.elements.name.value.trim()) return showFormError('Yemek adı gir.');
+  if (inlineName.value.trim()) {
+    showFormError('Yazdığın malzemeyi Ekle ile seç veya alanı temizle.');
+    inlineName.focus();
+    return;
+  }
   const ingredientIds = [...els.form.querySelectorAll('[name="ingredientIds"]:checked')].map(input => input.value);
   if (!ingredientIds.length) { els.formError.textContent = 'En az bir malzeme seç veya ekle.'; els.formError.hidden = false; return; }
   const submit = $('[data-save-button]'); submit.disabled = true; submit.textContent = 'Kaydediliyor…';
   try {
     const id = els.form.elements.id.value || undefined;
     const chosenPhoto = els.photo.files?.[0];
-    await saveMeal({ id, name: els.form.elements.name.value.trim(), instructions: els.form.elements.instructions.value.trim(), ingredientIds, photo: chosenPhoto ?? (removeExistingPhoto ? null : (id ? undefined : null)) });
+    await saveMeal({ id, expectedTime:els.form.dataset.version || null, name: els.form.elements.name.value.trim(), instructions: els.form.elements.instructions.value.trim(), ingredientIds, photo: chosenPhoto ?? (removeExistingPhoto ? null : (id ? undefined : null)) });
     els.mealDialog.close(); await refresh(); toast('Yemek tarif defterine eklendi.');
   } catch (error) {
     els.formError.textContent = error?.message || 'Yemek kaydedilemedi. Lütfen tekrar dene.'; els.formError.hidden = false;
@@ -219,7 +270,23 @@ els.mealDialog.addEventListener('click', event => { if (event.target === els.mea
 els.detailDialog.addEventListener('click', event => { if (event.target === els.detailDialog) els.detailDialog.close(); });
 
 els.loading.hidden = false;
-try { await initStore(); await refresh(); }
+try {
+  if (cloud) {
+    $('.topbar-note').textContent = 'Ortak tarif defteri';
+    await authenticate();
+  }
+  await initStore();
+  await refresh();
+  if (cloud) {
+    const sync = () => {
+      if (!document.hidden && !document.querySelector('dialog[open]')) {
+        refresh().catch(() => toast('Arşiv yenilenemedi. Bağlantını kontrol et.'));
+      }
+    };
+    document.addEventListener('visibilitychange', sync);
+    setInterval(sync, 60000);
+  }
+}
 catch (error) {
   console.error('Mealio verisi başlatılamadı:', error);
   const message = error?.message || 'Yerel veriye erişirken bir sorun oluştu.';
