@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './cloud-config.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './cloud-config.js?v=20261223b';
 export const cloud = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
 let client, household;
 export async function getCloudClient() {

@@ -1,5 +1,5 @@
-import { cloud, authenticate } from './cloud-client.js';
-const { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } = await import(cloud ? './cloud-store.js' : './store.js');
+import { cloud, authenticate } from './cloud-client.js?v=20261223b';
+const { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } = await import(cloud ? './cloud-store.js?v=20261223b' : './store.js?v=20261223b');
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const els = {
