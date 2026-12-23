@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f3f1e9" />
     <meta name="description" content="Evdeki malzemelere göre kendi yemek arşivinizde arama yapın." />
     <title>Mealio — Evde ne pişirsek?</title>
-    <link rel="stylesheet" href="./styles.css?v=20261223b" />
+    <link rel="stylesheet" href="./styles.css?v=20261223-scroll1" />
     <script type="module" src="./src/app.js?v=20261223b"></script>
   </head>
   <body>
@@ -89,7 +89,7 @@
       </form>
     </dialog>
 
-    <dialog class="detail-dialog" data-detail-dialog aria-labelledby="detail-title"><button class="icon-button detail-close" type="button" data-action="close-detail" aria-label="Detayı kapat">×</button><div data-detail-content></div></dialog>
+    <dialog class="detail-dialog" data-detail-dialog aria-labelledby="detail-title"><button class="icon-button detail-close" type="button" data-action="close-detail" aria-label="Detayı kapat">×</button><div data-detail-content tabindex="0" role="region" aria-label="Tarif içeriği"></div></dialog>
     <div class="toast" data-toast role="status" aria-live="polite"></div>
   </body>
 </html>
