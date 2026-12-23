@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f3f1e9" />
     <meta name="description" content="Evdeki malzemelere göre kendi yemek arşivinizde arama yapın." />
     <title>Mealio — Evde ne pişirsek?</title>
-    <link rel="stylesheet" href="./styles.css?v=20261223-scroll1" />
-    <script type="module" src="./src/app.js?v=20261223-scroll2"></script>
+    <link rel="stylesheet" href="./styles.css?v=photo3" />
+    <script type="module" src="./src/app.js?v=photo3"></script>
   </head>
   <body>
     <header class="topbar">
@@ -74,6 +74,7 @@
       <div class="dialog-head"><div><p class="eyebrow dialog-eyebrow" data-dialog-eyebrow>Tarif defterine ekle</p><h2 id="dialog-title">Yeni yemek</h2></div><button class="icon-button" type="button" data-action="close-dialog" aria-label="Pencereyi kapat">×</button></div>
       <form data-meal-form>
         <input type="hidden" name="id" />
+        <div data-recipe-fields>
         <label class="field-label" for="meal-name">Yemeğin adı <span aria-hidden="true">*</span></label>
         <input class="field-input" id="meal-name" name="name" required maxlength="100" placeholder="Örn. Tavuklu bulgur pilavı" />
         <div class="field-label ingredient-field-label">Malzemeler <span aria-hidden="true">*</span></div>
@@ -81,6 +82,7 @@
         <div class="inline-ingredient"><label class="visually-hidden" for="new-ingredient-name">Yeni malzeme</label><input class="field-input" id="new-ingredient-name" placeholder="Listede yoksa ekle" maxlength="60" /><button class="button button-outline" type="button" data-action="add-inline-ingredient">Ekle</button></div>
         <label class="field-label" for="meal-instructions">Nasıl yapılır? <span class="optional">İsteğe bağlı</span></label>
         <textarea class="field-input field-textarea" id="meal-instructions" name="instructions" rows="4" placeholder="Kısaca pişirme notlarını yaz…"></textarea>
+        </div>
         <div class="field-label photo-label">Yemek fotoğrafı <span class="optional">İsteğe bağlı</span></div>
         <label class="photo-picker" for="meal-photo"><span class="photo-plus" aria-hidden="true">＋</span><span data-photo-label>Bir fotoğraf seç</span><span class="photo-preview" data-photo-preview></span><input id="meal-photo" name="photo" type="file" accept="image/*" /></label>
         <button class="text-button photo-remove" type="button" data-action="remove-photo" hidden>Fotoğrafı kaldır</button>

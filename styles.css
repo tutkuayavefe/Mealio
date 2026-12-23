@@ -23,3 +23,14 @@ html:has(.detail-dialog[open]){overflow:hidden}.detail-close{position:absolute;r
 #login form,#login label{display:grid;gap:12px}
 #login::backdrop{background:#292131aa}
 #login [role=alert]{color:#972a32}
+
+.photo-cover{position:relative}
+.edit-photo{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:7px;min-height:44px;border:0;border-radius:22px;padding:0 16px;background:var(--white);color:var(--plum);box-shadow:0 2px 12px #23172a40;font-size:13px;font-weight:600;cursor:pointer}
+.edit-photo span{font-size:20px}
+.edit-photo:hover{background:var(--sage-pale)}
+.photo-picker:focus-within{outline:2px solid var(--sage);outline-offset:3px}
+.photo-only .photo-label{display:none}
+.photo-only .photo-picker{flex-wrap:wrap;font-size:14px;padding:12px;overflow-wrap:anywhere}
+.photo-only .photo-preview:not(:empty){order:-1;width:100%}
+.photo-only .photo-preview img{display:block;width:100%;height:min(38dvh,310px);object-fit:contain;background:var(--paper)}
+.photo-only .dialog-actions{flex-wrap:wrap}
