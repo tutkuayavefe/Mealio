@@ -88,7 +88,9 @@ function renderFormIngredients() {
   const current = new Set([...els.form.querySelectorAll('[name="ingredientIds"]:checked')].map(input => input.value));
   els.formIngredients.innerHTML = data.ingredients.length ? data.ingredients.map(item => `<label class="form-ingredient"><input type="checkbox" name="ingredientIds" value="${escapeHTML(item.id)}" ${current.has(item.id) ? 'checked' : ''}><span>${escapeHTML(item.name)}</span></label>`).join('') : '<p class="ingredient-empty">Önce bir malzeme ekle.</p>';
 }
-function openMealForm(meal = null) {
+function openMealForm(meal = null, photoOnly = false) {
+  els.form.classList.toggle('photo-only', photoOnly);
+  $('[data-recipe-fields]').hidden = photoOnly;
   els.form.dataset.version = meal?.updatedAt ?? ""; els.form.reset(); els.formError.hidden = true; els.formError.textContent = '';
   els.form.elements.id.value = meal?.id ?? '';
   els.form.elements.name.value = meal?.name ?? '';
@@ -107,7 +109,12 @@ function openMealForm(meal = null) {
   const ingredientIds = new Set(mealIngredientIds(meal ?? {}));
   els.form.querySelectorAll('[name="ingredientIds"]').forEach(input => { input.checked = ingredientIds.has(input.value); });
   els.mealDialog.showModal();
-  $('#meal-name').focus();
+  els.mealDialog.scrollTop = 0;
+  if (photoOnly) {
+    $('[data-dialog-eyebrow]').textContent = meal.name;
+    $('#dialog-title').textContent = previewUrl ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle';
+    els.photo.focus({preventScroll:true});
+  } else $('#meal-name').focus();
 }
 function toast(message) {
   els.toast.textContent = message; els.toast.classList.add('visible');
@@ -133,7 +140,7 @@ function openDetails(id) {
   if (!meal) return;
   const src = imageUrl(meal);
   const ingredients = namesFor(meal);
-  els.detailContent.innerHTML = `${src ? `<img class="detail-photo" src="${escapeHTML(src)}" alt="${escapeHTML(meal.name)}">` : '<div class="detail-photo" aria-hidden="true">✳</div>'}<div class="detail-content"><p class="eyebrow">Senin tarif defterin</p><h2 id="detail-title">${escapeHTML(meal.name)}</h2><div class="detail-ingredients">${ingredients.map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}</div>${meal.instructions ? `<section class="detail-section"><h3>Hazırlanışı</h3><p>${escapeHTML(meal.instructions)}</p></section>` : '<section class="detail-section"><p>Bu yemek için henüz pişirme notu eklenmemiş.</p></section>'}<div class="detail-actions"><button class="button delete-button" type="button" data-action="delete-meal" data-id="${escapeHTML(id)}">Yemeği sil</button><button class="button button-dark" type="button" data-action="edit-meal" data-id="${escapeHTML(id)}">Düzenle</button></div></div>`;
+  els.detailContent.innerHTML = `<div class="photo-cover">${src ? `<img class="detail-photo" src="${escapeHTML(src)}" alt="${escapeHTML(meal.name)}">` : '<div class="detail-photo" aria-hidden="true">✳</div>'}<button class="edit-photo" type="button" data-action="edit-photo" data-id="${escapeHTML(id)}"><span aria-hidden="true">✎</span> ${src ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</button></div><div class="detail-content"><p class="eyebrow">Senin tarif defterin</p><h2 id="detail-title">${escapeHTML(meal.name)}</h2><div class="detail-ingredients">${ingredients.map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}</div>${meal.instructions ? `<section class="detail-section"><h3>Hazırlanışı</h3><p>${escapeHTML(meal.instructions)}</p></section>` : '<section class="detail-section"><p>Bu yemek için henüz pişirme notu eklenmemiş.</p></section>'}<div class="detail-actions"><button class="button delete-button" type="button" data-action="delete-meal" data-id="${escapeHTML(id)}">Yemeği sil</button><button class="button button-dark" type="button" data-action="edit-meal" data-id="${escapeHTML(id)}">Düzenle</button></div></div>`;
   els.detailDialog.showModal();
   els.detailContent.scrollTop = 0;
 }
@@ -208,6 +215,14 @@ async function handleClick(event) {
         els.photoRemove.hidden = true;
         break;
       }
+      case 'edit-photo': {
+        const meal = data.meals.find(item => item.id === action.dataset.id);
+        if (!meal) throw new Error('Tarif bulunamadı.');
+        els.detailDialog.close();
+        openMealForm(meal, true);
+        els.photo.click();
+        break;
+      }
       case 'edit-meal': {
         await refresh();
         const meal = data.meals.find(item => item.id === action.dataset.id);
@@ -259,8 +274,15 @@ els.form.addEventListener('submit', async event => {
   try {
     const id = els.form.elements.id.value || undefined;
     const chosenPhoto = els.photo.files?.[0];
+    const photoOnly = els.form.classList.contains('photo-only');
+    if (photoOnly && !chosenPhoto && !removeExistingPhoto) {
+      showFormError('Önce yeni bir fotoğraf seç veya Vazgeç düğmesine bas.');
+      return;
+    }
     await saveMeal({ id, expectedTime:els.form.dataset.version || null, name: els.form.elements.name.value.trim(), instructions: els.form.elements.instructions.value.trim(), ingredientIds, photo: chosenPhoto ?? (removeExistingPhoto ? null : (id ? undefined : null)) });
-    els.mealDialog.close(); await refresh(); toast('Yemek tarif defterine eklendi.');
+    els.mealDialog.close(); await refresh();
+    toast(photoOnly ? 'Fotoğraf güncellendi.' : id ? 'Tarif güncellendi.' : 'Yemek tarif defterine eklendi.');
+    if (photoOnly) openDetails(id);
   } catch (error) {
     els.formError.textContent = error?.message || 'Yemek kaydedilemedi. Lütfen tekrar dene.'; els.formError.hidden = false;
   } finally {
