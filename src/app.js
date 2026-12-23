@@ -135,6 +135,7 @@ function openDetails(id) {
   const ingredients = namesFor(meal);
   els.detailContent.innerHTML = `${src ? `<img class="detail-photo" src="${escapeHTML(src)}" alt="${escapeHTML(meal.name)}">` : '<div class="detail-photo" aria-hidden="true">✳</div>'}<div class="detail-content"><p class="eyebrow">Senin tarif defterin</p><h2 id="detail-title">${escapeHTML(meal.name)}</h2><div class="detail-ingredients">${ingredients.map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}</div>${meal.instructions ? `<section class="detail-section"><h3>Hazırlanışı</h3><p>${escapeHTML(meal.instructions)}</p></section>` : '<section class="detail-section"><p>Bu yemek için henüz pişirme notu eklenmemiş.</p></section>'}<div class="detail-actions"><button class="button delete-button" type="button" data-action="delete-meal" data-id="${escapeHTML(id)}">Yemeği sil</button><button class="button button-dark" type="button" data-action="edit-meal" data-id="${escapeHTML(id)}">Düzenle</button></div></div>`;
   els.detailDialog.showModal();
+  els.detailContent.scrollTop = 0;
 }
 
 function showFormError(message) {
