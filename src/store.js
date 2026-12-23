@@ -12,7 +12,7 @@ function normalizeName(name) {
   if (typeof name !== "string") throw new TypeError("Name must be a string.");
   const displayName = name.trim().replace(/\s+/g, " ");
   if (!displayName) throw new TypeError("Name cannot be empty.");
-  return { name: displayName, normalizedName: displayName.normalize("NFKC").toLocaleLowerCase() };
+  return { name: displayName, normalizedName: displayName.normalize("NFKC").toLocaleLowerCase("tr") };
 }
 
 function requestResult(request) {
@@ -131,7 +131,7 @@ export async function addIngredient(name) {
   const transaction = db.transaction("ingredients", "readwrite");
   const done = transactionDone(transaction);
   const store = transaction.objectStore("ingredients");
-  const existing = await requestResult(store.index("normalizedName").get(normalized.normalizedName));
+  const existing = (await requestResult(store.getAll())).find(row => normalizeName(row.name).normalizedName === normalized.normalizedName);
   if (existing) {
     await done;
     return existing;

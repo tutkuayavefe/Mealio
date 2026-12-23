@@ -1,26 +1,15 @@
 # Mealio
 
-Mealio is a personal meal library for finding dishes that use the ingredients you have at home. It only recommends meals saved in your own library.
+[Tarif defterini aç](https://tutkuayavefe.github.io/Mealio/)
 
-## Run locally
+İlk girişte e-postanı ve seçtiğin şifreyi yaz. “İlk kez mi giriş yapıyorsun?” bölümüne kişisel etkinleştirme kodunu gir. Sonraki girişlerde yalnızca e-posta ve şifre yeterli.
 
-The app has no package dependencies. From this folder, start a local static server:
+Yemek eklerken malzemeyi yazıp Enter ile seçebilirsin. İsteğe bağlı fotoğraf (JPEG, PNG, WebP, en fazla 5 MB) ve hazırlama notu ekle. Evde bulunan malzemeleri seçtiğinde yalnızca tamamını karşılayabildiğin kayıtlı yemekler gelir. Seçim yoksa tüm tarifler görünür. İkinci cihazın değişiklikleri sekmeye dönüşte veya yaklaşık bir dakika içinde görünür.
 
-```sh
-python3 -m http.server 4173
-```
+## Development
 
-Then open <http://127.0.0.1:4173>. Keep using the same browser profile to access your locally stored meals and photos.
+Serve the root with `python3 -m http.server 4173 --bind 127.0.0.1`. Run `node --test tests.mjs`. For isolated IndexedDB development, blank both public settings in a private local copy of src/cloud-config.js. Browser data is never uploaded automatically.
 
-## MVP features
+## Deployment
 
-- Save and edit meals, optional instructions, and meal photos.
-- Add ingredients once and reuse them across meals.
-- Search saved meals by name, ingredient text, or multiple selected ingredients.
-- Store data in the browser's IndexedDB. Nothing is uploaded to a server.
-
-The architecture and acceptance criteria are in [PROJECT-PLAN.md](PROJECT-PLAN.md). The `.github/agents/` folder contains the reusable agent team roles from the template.
-
-## Agent action approvals
-
-The read-only `security-guardian` reviews consequential actions; only the user can approve them. The VS Code Local pre-tool hook in `.github/hooks/` asks for approval for covered high-impact commands, external mutations, and edits to the security policy. Hooks require a trusted workspace and `chat.useHooks`; coverage depends on the selected agent harness. They are not a universal security boundary.
+The mealio-recipes branch serves the static site. The public browser key is scoped by database policies. Never commit activation codes, addresses or server secrets. On an empty Supabase project apply mealio.sql once. Provision the two private slots with email and SHA-256 digests of independent random 128-bit hex codes via the server only. Deploy activate.ts as mealio-activate with its built-in enrollment check and set the allowed origin. The first verified login binds the user's UUID to the household. Photos are private, with time-limited signed URLs. The service role stays in the Edge runtime.
