@@ -34,3 +34,9 @@ html:has(.detail-dialog[open]){overflow:hidden}.detail-close{position:absolute;r
 .photo-only .photo-preview:not(:empty){order:-1;width:100%}
 .photo-only .photo-preview img{display:block;width:100%;height:min(38dvh,310px);object-fit:contain;background:var(--paper)}
 .photo-only .dialog-actions{flex-wrap:wrap}
+
+/* Hide every write control before authentication and in guest mode. */
+body[data-mode="guest"] [data-owner-only],body[data-mode="pending"] [data-owner-only]{display:none!important}
+.guest-entry{width:100%;margin-top:8px}.guest-hint{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.5}.ready-filter{display:flex;align-items:flex-start;gap:6px;margin-top:12px;color:var(--muted);font-size:11px;line-height:1.5}.ready-filter input{accent-color:var(--moss);margin:2px 0 0}.match-note{line-height:1.5;overflow-wrap:anywhere}
+
+.guest-badge{display:none;margin:8px 0 0;color:var(--moss);font-size:12px;font-weight:700}body[data-mode=guest] .guest-badge{display:block}

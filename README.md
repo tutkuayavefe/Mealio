@@ -4,7 +4,7 @@
 
 İlk girişte e-postanı ve seçtiğin şifreyi yaz. “İlk kez mi giriş yapıyorsun?” bölümüne kişisel etkinleştirme kodunu gir. Sonraki girişlerde yalnızca e-posta ve şifre yeterli.
 
-Yemek eklerken malzemeyi yazıp Enter ile seçebilirsin. İsteğe bağlı fotoğraf (JPEG, PNG, WebP, en fazla 5 MB) ve hazırlama notu ekle. Evde bulunan malzemeleri seçtiğinde yalnızca tamamını karşılayabildiğin kayıtlı yemekler gelir. Seçim yoksa tüm tarifler görünür. İkinci cihazın değişiklikleri sekmeye dönüşte veya yaklaşık bir dakika içinde görünür.
+Yemek eklerken malzemeyi yazıp Enter ile seçebilirsin. İsteğe bağlı fotoğraf (JPEG, PNG, WebP, en fazla 5 MB) ve hazırlama notu ekle. Evde bulunan malzemelerden en az birini seçtiğinde eşleşen tarifler gelir. Tamamı hazır olan tarifler önce, diğerleri eşleşme oranına göre sıralanır; eksik malzemeler tarif kartlarında gösterilir. Seçim yoksa tüm tarifler görünür. İstersen yalnızca tamamen hazır tarifleri de filtreleyebilirsin. Misafir olarak giriş yapan ziyaretçiler paylaşılan tarifleri ve fotoğraflarını okuyabilir, ancak hiçbir değişiklik yapamaz. İkinci cihazın değişiklikleri sekmeye dönüşte veya yaklaşık bir dakika içinde görünür.
 
 ## Development
 
@@ -12,4 +12,4 @@ Serve the root with `python3 -m http.server 4173 --bind 127.0.0.1`. Run `node --
 
 ## Deployment
 
-GitHub Pages serves the repository root from the `main` branch. The public browser key is scoped by database policies. Never commit activation codes, addresses or server secrets. On an empty Supabase project apply mealio.sql once. Provision the two private slots with email and SHA-256 digests of independent random 128-bit hex codes via the server only. Deploy activate.ts as mealio-activate with its built-in enrollment check and set the allowed origin. The first verified login binds the user's UUID to the household. Photos are private, with time-limited signed URLs. The service role stays in the Edge runtime.
+GitHub Pages serves the repository root from the `main` branch. The public browser key is scoped by database policies. Never commit activation codes, addresses or server secrets. On an empty Supabase project apply mealio.sql once. Provision the two private slots with email and SHA-256 digests of independent random 128-bit hex codes via the server only. Deploy activate.ts as mealio-activate with its built-in enrollment check and set the allowed origin. The first verified login binds the user's UUID to the household. Photos are stored privately, with time-limited signed URLs. After applying guest-access.sql, explicitly enable guest sharing for the intended household in mealio_guest.shared_households (server only). Only photos currently referenced by shared recipes may be read by guests; never grant guest write privileges. The guest endpoint returns only the shared recipe fields, not account/membership data. The service role stays in the Edge runtime.

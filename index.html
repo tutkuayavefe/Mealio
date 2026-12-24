@@ -6,14 +6,14 @@
     <meta name="theme-color" content="#f3f1e9" />
     <meta name="description" content="Evdeki malzemelere göre kendi yemek arşivinizde arama yapın." />
     <title>Mealio — Evde ne pişirsek?</title>
-    <link rel="stylesheet" href="./styles.css?v=photo3" />
-    <script type="module" src="./src/app.js?v=photo3"></script>
+    <link rel="stylesheet" href="./styles.css?v=guest-filter1" />
+    <script type="module" src="./src/app.js?v=guest-filter1"></script>
   </head>
-  <body>
+  <body data-mode="pending">
     <header class="topbar">
       <a class="brand" href="#top" aria-label="Mealio ana sayfa"><span class="brand-mark" aria-hidden="true">m</span><span>mealio</span></a>
       <div class="topbar-note"><span class="live-dot"></span> Kendi mutfak arşivin</div>
-      <button class="button button-dark top-add" type="button" data-action="new-meal"><span aria-hidden="true">＋</span> Yemek ekle</button>
+      <button data-owner-only class="button button-dark top-add" type="button" data-action="new-meal"><span aria-hidden="true">＋</span> Yemek ekle</button>
       <button id="logout" class="text-button" hidden>Çıkış</button>
     </header>
     <dialog id="login" aria-labelledby="login-title">
@@ -26,16 +26,18 @@
           <label>Etkinleştirme kodu<input class="field-input" type="password" name="activation" autocomplete="one-time-code"></label>
         </details>
         <p role="alert"></p>
-        <button class="button button-dark">Giriş yap</button>
+        <button class="button button-dark" type="submit">Giriş yap</button>
+        <button class="button button-outline guest-entry" type="button" id="guest-login">Misafir olarak görüntüle</button>
+        <p class="guest-hint">Misafirler tarifleri okuyabilir; ekleme, düzenleme veya silme yapamaz.</p>
       </form>
     </dialog>
 
     <main id="top" class="page-shell">
       <section class="intro" aria-labelledby="page-title">
         <div class="intro-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span> Bugün mutfakta</p>
+          <p class="eyebrow"><span class="eyebrow-line"></span> Tutku ve Ezgi’nin tarifleri</p>
           <h1 id="page-title">Evde ne<br /><em>pişirsek?</em></h1>
-          <p class="intro-text">Elindeki malzemeleri seç, kendi tariflerin arasından sana uyanı bul.</p>
+          <p class="intro-text">Elindeki malzemeleri seç, tarifler arasından sana uyanı bul.</p><p class="guest-badge">Misafir · Yalnızca görüntüleme</p>
         </div>
         <div class="intro-art" aria-hidden="true">
           <div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
@@ -48,19 +50,20 @@
       <section class="workspace" aria-label="Yemek arama ve arşiv">
         <aside class="search-panel">
           <div class="panel-title-row"><h2>Ne var elinde?</h2><span class="step-icon" aria-hidden="true">⌕</span></div>
-          <p class="panel-hint">Evdekileri seç. Sadece tüm malzemeleri elinde olan tarifleri gösterelim.</p>
+          <p class="panel-hint">Evdekileri seç. Uyan tarifleri en iyi eşleşmeden başlayarak, eksik malzemeleriyle gösterelim.</p>
           <label class="search-label" for="meal-search">Yemek veya malzeme ara</label>
           <div class="search-box"><span aria-hidden="true">⌕</span><input id="meal-search" type="search" placeholder="Örn. tavuk, makarna..." autocomplete="off" /><button class="clear-search" type="button" aria-label="Aramayı temizle" hidden>×</button></div>
           <div class="filter-heading"><span>Malzemeler</span><span class="filter-count" data-selected-count>0 seçili</span></div>
           <div class="ingredient-list" data-ingredient-list aria-label="Malzeme filtreleri"></div>
+          <label class="ready-filter"><input type="checkbox" id="ready-only" /> Sadece tüm malzemeleri hazır olanlar</label>
           <button class="text-button clear-filters" type="button" data-action="clear-filters" hidden>Seçimleri temizle</button>
-          <div class="pantry-note"><span class="pantry-icon" aria-hidden="true">✳</span><span>Listede yok mu?<br /><button class="text-button" type="button" data-action="new-ingredient">Yeni malzeme ekle</button></span></div>
+          <div data-owner-only class="pantry-note"><span class="pantry-icon" aria-hidden="true">✳</span><span>Listede yok mu?<br /><button class="text-button" type="button" data-action="new-ingredient">Yeni malzeme ekle</button></span></div>
         </aside>
 
         <section class="results-panel" aria-labelledby="results-title">
           <div class="results-heading">
             <div><p class="eyebrow results-eyebrow">Senin tarif defterin</p><h2 id="results-title">Yemeklerin</h2></div>
-            <div class="result-meta"><span data-result-count>0 yemek</span><button class="button button-outline add-inline" type="button" data-action="new-meal"><span aria-hidden="true">＋</span> Yeni yemek</button></div>
+            <div class="result-meta"><span data-result-count>0 yemek</span><button data-owner-only class="button button-outline add-inline" type="button" data-action="new-meal"><span aria-hidden="true">＋</span> Yeni yemek</button></div>
           </div>
           <div class="active-filters" data-active-filters aria-live="polite"></div>
           <div class="meal-grid" data-meal-grid aria-live="polite"></div>

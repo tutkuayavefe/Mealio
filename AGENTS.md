@@ -1,8 +1,8 @@
 # Project instructions
 
 ## Project context
-- Mealio uses a two-person Supabase household with RLS and private photos. Blank settings enable isolated IndexedDB development. Never publish account emails, activation codes or privileged keys.
-- Match only saved recipes whose entire ingredient set is available. Preserve Turkish search, keyboard navigation and mobile layouts.
+- Mealio uses a two-person Supabase household with RLS. Guest mode exposes only explicitly shared recipe fields and referenced photos, with no mutation or account permissions. Blank settings enable isolated IndexedDB development. Never publish account emails, activation codes or privileged keys.
+- Match saved recipes with at least one selected ingredient, rank by coverage (complete first), and show missing ingredients. Preserve an optional ready-only filter. Preserve Turkish search, keyboard navigation and mobile layouts.
 
 ## Agent workflow
 - For feature requests, coordinate through `team-lead` and delegate bounded work to the relevant specialists in `.github/agents/`.
