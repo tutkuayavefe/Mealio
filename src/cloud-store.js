@@ -1,4 +1,4 @@
-import { getCloudClient, getHouseholdId } from "./cloud-client.js?v=20261223b";
+import { getCloudClient, getHouseholdId } from "./cloud-client.js?v=guest-filter1";
 
 function normalize(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ").normalize("NFKC").toLocaleLowerCase("tr");
