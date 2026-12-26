@@ -40,3 +40,14 @@ body[data-mode="guest"] [data-owner-only],body[data-mode="pending"] [data-owner-
 .guest-entry{width:100%;margin-top:8px}.guest-hint{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.5}.ready-filter{display:flex;align-items:flex-start;gap:6px;margin-top:12px;color:var(--muted);font-size:11px;line-height:1.5}.ready-filter input{accent-color:var(--moss);margin:2px 0 0}.match-note{line-height:1.5;overflow-wrap:anywhere}
 
 .guest-badge{display:none;margin:8px 0 0;color:var(--moss);font-size:12px;font-weight:700}body[data-mode=guest] .guest-badge{display:block}
+
+/* Collection switch: the category changes the result list, while the pantry and search still work. */
+.recipe-categories{display:flex;flex-wrap:wrap;gap:8px;padding:24px 0 0}
+.recipe-category{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--plum);font:700 13px Manrope,sans-serif;cursor:pointer}
+.recipe-category:hover{background:#fffefa}
+.recipe-category[aria-pressed="true"]{color:white;background:var(--plum);border-color:var(--plum)}
+.recipe-categories:not([hidden])+.workspace{padding-top:23px}
+.category-input{font:inherit;margin-bottom:12px}
+.detail-photo-original{height:min(48dvh,400px);object-fit:contain}
+.recipe-source{color:var(--moss);font-weight:700;overflow-wrap:anywhere}
+@media(max-width:700px){.recipe-categories{padding-top:20px;gap:7px}.recipe-category{font-size:12px;padding:9px 13px;min-height:40px}.recipe-categories:not([hidden])+.workspace{padding-top:19px}}

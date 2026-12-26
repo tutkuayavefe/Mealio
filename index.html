@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f3f1e9" />
     <meta name="description" content="Evdeki malzemelere göre kendi yemek arşivinizde arama yapın." />
     <title>Mealio — Evde ne pişirsek?</title>
-    <link rel="stylesheet" href="./styles.css?v=guest-filter1" />
-    <script type="module" src="./src/app.js?v=guest-filter1"></script>
+    <link rel="stylesheet" href="./styles.css?v=category1" />
+    <script type="module" src="./src/app.js?v=category1"></script>
   </head>
   <body data-mode="pending">
     <header class="topbar">
@@ -47,6 +47,10 @@
         </div>
       </section>
 
+      <nav class="recipe-categories" data-recipe-categories aria-label="Tarif kategorisi" hidden>
+        <button type="button" class="recipe-category" data-category="archive" aria-pressed="true">Tariflerimiz</button>
+        <button type="button" class="recipe-category" data-category="to_try" aria-pressed="false">Denemek İstediklerim</button>
+      </nav>
       <section class="workspace" aria-label="Yemek arama ve arşiv">
         <aside class="search-panel">
           <div class="panel-title-row"><h2>Ne var elinde?</h2><span class="step-icon" aria-hidden="true">⌕</span></div>
@@ -80,6 +84,11 @@
         <div data-recipe-fields>
         <label class="field-label" for="meal-name">Yemeğin adı <span aria-hidden="true">*</span></label>
         <input class="field-input" id="meal-name" name="name" required maxlength="100" placeholder="Örn. Tavuklu bulgur pilavı" />
+        <label class="field-label" for="meal-category">Kategori</label>
+        <select class="field-input category-input" id="meal-category" name="category">
+          <option value="archive">Tariflerimiz (misafirlere açık)</option>
+          <option value="to_try">Denemek İstediklerim (özel)</option>
+        </select>
         <div class="field-label ingredient-field-label">Malzemeler <span aria-hidden="true">*</span></div>
         <div class="form-ingredients" data-form-ingredients></div>
         <div class="inline-ingredient"><label class="visually-hidden" for="new-ingredient-name">Yeni malzeme</label><input class="field-input" id="new-ingredient-name" placeholder="Listede yoksa ekle" maxlength="60" /><button class="button button-outline" type="button" data-action="add-inline-ingredient">Ekle</button></div>
