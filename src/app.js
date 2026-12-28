@@ -3,7 +3,7 @@ const { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } = aw
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const els = {
-  categoryPicker: $('[data-recipe-categories]'), resultsTitle: $('#results-title'),
+  tastes: $('[data-tastes]'), categoryPicker: $('[data-recipe-categories]'), resultsTitle: $('#results-title'),
   search: $('#meal-search'), ingredientList: $('[data-ingredient-list]'), meals: $('[data-meal-grid]'),
   resultCount: $('[data-result-count]'), selectedCount: $('[data-selected-count]'), activeFilters: $('[data-active-filters]'),
   readyOnly: $('#ready-only'), clearSearch: $('.clear-search'), clearFilters: $('.clear-filters'), form: $('[data-meal-form]'), mealDialog: $('[data-meal-dialog]'),
@@ -42,9 +42,24 @@ function mealCategory(meal) { return meal?.category === 'to_try' ? 'to_try' : 'a
 function activeCategory() {
   return els.categoryPicker?.querySelector('[aria-pressed="true"]')?.dataset.category === 'to_try' ? 'to_try' : 'archive';
 }
+function mealTaste(meal) {
+  const name = normalized(meal.name);
+  if (/(^| )tuzlu |tatlı patates|tatlı ekşi/.test(name)) return 'savory';
+  return /(?:^|[^a-zçğıöşü])(?:tatlı|kurabiye|künefe|kek(?!ik)|cheesecake|brownie|browni|protein bar|muhallebi|baklava|puding|sütlaç|tiramisu|pasta(?!rma)|revani|şekerpare|helva|sufle|trileçe|kadayıf|dondurma|ekler|waffle|magnolia|çikolata|kakao|kestane şekeri)/u.test(name) ? 'sweet' : 'savory';
+}
+function activeTaste() {
+  return els.tastes?.querySelector('[aria-pressed="true"]')?.dataset.taste ?? 'all';
+}
+function setTaste(value) {
+  els.tastes.querySelectorAll('[data-taste]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.taste === value));
+  });
+}
 function visibleMeals() {
   const query = els.search.value;
-  return data.meals.filter(meal => mealCategory(meal) === activeCategory()).map(meal => {
+  const taste = activeTaste();
+  return data.meals.filter(meal => mealCategory(meal) === activeCategory()
+    && (taste === 'all' || mealTaste(meal) === taste)).map(meal => {
     const ids = [...new Set(mealIngredientIds(meal))];
     const missingIds = ids.filter(id => !selected.has(id));
     const matched = ids.length - missingIds.length;
@@ -106,8 +121,8 @@ function renderMeals() {
       </article>`;
     }).join('');
   } else {
-    const hasFilters = Boolean(els.search.value || selected.size);
-    els.meals.innerHTML = `<div class="empty-state"><span class="empty-mark" aria-hidden="true">${hasFilters ? '⌕' : '✳'}</span><h3>${hasFilters ? 'Uygun tarif bulamadık' : activeCategory() === 'to_try' ? 'Henüz denenecek tarif yok' : 'Tarif defterin henüz boş'}</h3><p>${hasFilters ? 'Aramayı değiştir veya başka malzemeler seç. Seçtiğin malzemelerden en az birini içeren tarifler burada görünür.' : 'Sevdiğin yemekleri ekle; malzemelerin hazır olduğunda burada buluşalım.'}</p>${hasFilters ? '<button class="button button-dark" type="button" data-action="clear-filters">Aramayı temizle</button>' : guestMode ? '' : '<button class="button button-dark" type="button" data-action="new-meal">İlk yemeğini ekle</button>'}</div>`;
+    const hasFilters = Boolean(els.search.value || selected.size || activeTaste() !== 'all');
+    els.meals.innerHTML = `<div class="empty-state"><span class="empty-mark" aria-hidden="true">${hasFilters ? '⌕' : '✳'}</span><h3>${hasFilters ? 'Uygun tarif bulamadık' : activeCategory() === 'to_try' ? 'Henüz denenecek tarif yok' : 'Tarif defterin henüz boş'}</h3><p>${hasFilters ? 'Aramayı veya filtreleri değiştirip tekrar dene.' : 'Sevdiğin yemekleri ekle; malzemelerin hazır olduğunda burada buluşalım.'}</p>${hasFilters ? '<button class="button button-dark" type="button" data-action="clear-filters">Filtreleri temizle</button>' : guestMode ? '' : '<button class="button button-dark" type="button" data-action="new-meal">İlk yemeğini ekle</button>'}</div>`;
   }
 }
 function renderFormIngredients() {
@@ -218,6 +233,12 @@ document.addEventListener('click', event => {
 });
 
 async function handleClick(event) {
+  const tasteButton = event.target.closest('[data-taste]');
+  if (tasteButton) {
+    setTaste(tasteButton.dataset.taste);
+    renderMeals();
+    return;
+  }
   const categoryButton = event.target.closest('[data-category]');
   if (categoryButton && !els.categoryPicker.hidden) {
     changeCategory(categoryButton.dataset.category);
@@ -239,7 +260,7 @@ async function handleClick(event) {
     switch (action.dataset.action) {
       case 'new-meal': openMealForm(); break;
       case 'new-ingredient': openMealForm(); $('#new-ingredient-name').focus(); break;
-      case 'clear-filters': selected.clear(); els.search.value = ''; if (els.readyOnly) els.readyOnly.checked = false; renderIngredients(); renderMeals(); break;
+      case 'clear-filters': setTaste('all'); selected.clear(); els.search.value = ''; if (els.readyOnly) els.readyOnly.checked = false; renderIngredients(); renderMeals(); break;
       case 'close-dialog': els.mealDialog.close(); break;
       case 'close-detail': els.detailDialog.close(); break;
       case 'remove-photo': {
