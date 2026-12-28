@@ -51,3 +51,8 @@ body[data-mode="guest"] [data-owner-only],body[data-mode="pending"] [data-owner-
 .detail-photo-original{height:min(48dvh,400px);object-fit:contain}
 .recipe-source{color:var(--moss);font-weight:700;overflow-wrap:anywhere}
 @media(max-width:700px){.recipe-categories{padding-top:20px;gap:7px}.recipe-category{font-size:12px;padding:9px 13px;min-height:40px}.recipe-categories:not([hidden])+.workspace{padding-top:19px}}
+
+.taste-filter{display:inline-flex;gap:3px;padding:4px;margin-bottom:14px;border-radius:24px;background:#e8e9df}
+.taste-filter button{min-height:36px;padding:0 16px;border:0;border-radius:20px;background:transparent;color:var(--moss);font-size:13px;font-weight:700;cursor:pointer}
+.taste-filter button:hover{background:var(--white)}
+.taste-filter button[aria-pressed="true"]{background:var(--moss);color:white}
