@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f3f1e9" />
     <meta name="description" content="Evdeki malzemelere göre kendi yemek arşivinizde arama yapın." />
     <title>Mealio — Evde ne pişirsek?</title>
-    <link rel="stylesheet" href="./styles.css?v=category1" />
-    <script type="module" src="./src/app.js?v=category1"></script>
+    <link rel="stylesheet" href="./styles.css?v=taste1" />
+    <script type="module" src="./src/app.js?v=taste1"></script>
   </head>
   <body data-mode="pending">
     <header class="topbar">
@@ -68,6 +68,11 @@
           <div class="results-heading">
             <div><p class="eyebrow results-eyebrow">Senin tarif defterin</p><h2 id="results-title">Yemeklerin</h2></div>
             <div class="result-meta"><span data-result-count>0 yemek</span><button data-owner-only class="button button-outline add-inline" type="button" data-action="new-meal"><span aria-hidden="true">＋</span> Yeni yemek</button></div>
+          </div>
+          <div class="taste-filter" role="group" aria-label="Lezzet filtresi" data-tastes>
+            <button type="button" data-taste="all" aria-pressed="true">Tümü</button>
+            <button type="button" data-taste="savory" aria-pressed="false">Tuzlu</button>
+            <button type="button" data-taste="sweet" aria-pressed="false">Tatlı</button>
           </div>
           <div class="active-filters" data-active-filters aria-live="polite"></div>
           <div class="meal-grid" data-meal-grid aria-live="polite"></div>
