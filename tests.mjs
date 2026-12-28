@@ -237,3 +237,19 @@ test('local store persists recipe category, keeps it on photo-only/normal edit a
   assert.equal(meals.get('legacy').category,'archive');
   await assert.rejects(context.saveMeal({id:'legacy',name:'Eski',ingredientIds:['a'],category:'unknown'}), /Invalid recipe category/);
 });
+
+test('Taste filters work within each collection', () => {
+  for (const category of ['archive','to_try']) {
+    const meals = ['Tuzlu Kurabiye','Pide','Elmalı Kurabiye','Kek','Kekikli Tavuk'].map(name=>({name,category}));
+    meals.push({name:'Başka Kek',category:category==='archive'?'to_try':'archive'});
+    for (const taste of ['sweet','savory','all']) {
+      const app = helpers('app.js','normalized','imageUrl',{
+        data:{meals,ingredients:[]}, selected:new Set(),
+        els:{search:{value:''},tastes:{querySelector:()=>({dataset:{taste}})},
+          categoryPicker:{querySelector:()=>({dataset:{category}})}}
+      });
+      const names = Array.from(app.visibleMeals(), item=>item.meal.name);
+      assert.deepEqual(names, taste==='sweet'?['Elmalı Kurabiye','Kek']:taste==='savory'?['Kekikli Tavuk','Pide','Tuzlu Kurabiye']:['Elmalı Kurabiye','Kek','Kekikli Tavuk','Pide','Tuzlu Kurabiye']);
+    }
+  }
+});
