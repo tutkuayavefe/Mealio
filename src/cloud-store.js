@@ -1,4 +1,4 @@
-import { getCloudClient, getHouseholdId } from "./cloud-client.js?v=guest-filter1";
+import { getCloudClient, getHouseholdId } from "./cloud-client.js?v=category1";
 
 function normalize(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ").normalize("NFKC").toLocaleLowerCase("tr");
@@ -16,7 +16,7 @@ export async function listData() {
   const householdId = await getHouseholdId();
   const [{ data: ingredients, error: ingredientError }, { data: meals, error: mealError }] = await Promise.all([
     client.from("ingredients").select("id,name,normalized_name").eq("household_id", householdId),
-    client.from("meals").select("id,name,normalized_name,instructions,photo_path,source_local_id,created_at,updated_at,meal_ingredients(ingredient_id)").eq("household_id", householdId),
+    client.from("meals").select("id,name,normalized_name,instructions,category,photo_inline,photo_path,source_local_id,created_at,updated_at,meal_ingredients(ingredient_id)").eq("household_id", householdId),
   ]);
   if (ingredientError) throw ingredientError;
   if (mealError) throw mealError;
@@ -31,7 +31,7 @@ export async function listData() {
     meals: (meals ?? []).map((meal) => ({
       id: meal.id, name: meal.name, normalizedName: meal.normalized_name,
       ingredientIds: (meal.meal_ingredients ?? []).map((item) => item.ingredient_id),
-      instructions: meal.instructions, photoUrl: meal.photo_path ? urlByPath.get(meal.photo_path) : undefined,
+      instructions: meal.instructions, category: meal.category ?? "archive", photoUrl: meal.photo_path ? urlByPath.get(meal.photo_path) : meal.photo_inline,
       photoPath: meal.photo_path, sourceLocalId: meal.source_local_id, createdAt: meal.created_at, updatedAt: meal.updated_at,
     })),
   };
@@ -50,11 +50,11 @@ export async function addIngredient(name, targetHouseholdId) {
   return { id: data.id, name: data.name, normalizedName: data.normalized_name };
 }
 
-export async function saveMeal({ id, expectedTime, sourceLocalId, name, instructions = "", ingredientIds, photo, targetHouseholdId } = {}) {
+export async function saveMeal({ id, expectedTime, sourceLocalId, name, instructions = "", ingredientIds, photo, category, targetHouseholdId } = {}) {
   const client = await getCloudClient();
   const householdId = targetHouseholdId || await getHouseholdId();
   const stableSourceLocalId = sourceLocalId ?? (id && !isUuid(id) ? id : null);
-  const currentQuery = client.from("meals").select("id,photo_path,source_local_id,updated_at").eq("household_id", householdId);
+  const currentQuery = client.from("meals").select("id,category,photo_path,source_local_id,updated_at").eq("household_id", householdId);
   const current = stableSourceLocalId
     ? await currentQuery.eq("source_local_id", stableSourceLocalId).maybeSingle()
     : id ? await currentQuery.eq("id", id).maybeSingle() : { data: null, error: null };
@@ -72,7 +72,8 @@ export async function saveMeal({ id, expectedTime, sourceLocalId, name, instruct
     const { error: uploadError } = await client.storage.from("meal-photos").upload(photoPath, photo, { contentType: photo.type, upsert: false });
     if (uploadError) throw uploadError;
   }
-  const { error } = await client.rpc("save_household_meal", {
+  const chosenCategory = category ?? current.data?.category ?? "archive";
+  const { error } = await client.rpc("save_household_meal_v2", {
     target_household_id: householdId,
     target_meal_id: mealId,
     meal_name: name.trim(),
@@ -81,6 +82,8 @@ export async function saveMeal({ id, expectedTime, sourceLocalId, name, instruct
     ingredient_ids: [...new Set(ingredientIds)],
     target_photo_path: photoPath,
     target_source_local_id: persistedSourceLocalId,
+    target_category: chosenCategory,
+    clear_inline_photo: photo === null || photo instanceof Blob,
   });
   if (error) {
     if (photo instanceof Blob && photoPath) await client.storage.from("meal-photos").remove([photoPath]);
@@ -91,7 +94,7 @@ export async function saveMeal({ id, expectedTime, sourceLocalId, name, instruct
   }
   return {
     id: mealId, name: name.trim(), normalizedName: normalize(name), instructions: instructions.trim(),
-    ingredientIds: [...new Set(ingredientIds)], photoPath, sourceLocalId: persistedSourceLocalId, updatedAt: new Date().toISOString(),
+    ingredientIds: [...new Set(ingredientIds)], category: chosenCategory, photoPath, sourceLocalId: persistedSourceLocalId, updatedAt: new Date().toISOString(),
   };
 }
 

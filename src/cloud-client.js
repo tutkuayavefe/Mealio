@@ -100,5 +100,5 @@ export async function listGuestData() {
   const paths = meals.map(meal => meal.photoPath).filter(Boolean);
   const signed = paths.length ? await guestClient.storage.from('meal-photos').createSignedUrls(paths, 3600) : {data:[]};
   const urls = new Map((signed.data ?? []).map(item => [item.path,item.signedUrl]));
-  return {ingredients:data.ingredients ?? [],meals:meals.map(meal => ({...meal,photoUrl:urls.get(meal.photoPath)}))};
+  return {ingredients:data.ingredients ?? [],meals:meals.map(meal => ({...meal,photoUrl:urls.get(meal.photoPath) ?? meal.photoInline}))};
 }

@@ -1,8 +1,9 @@
-import { cloud, authenticate, listGuestData } from './cloud-client.js?v=guest-filter1';
-const { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } = await import(cloud ? './cloud-store.js?v=guest-filter1' : './store.js?v=20261223b');
+import { cloud, authenticate, listGuestData } from './cloud-client.js?v=category1';
+const { initStore, listData, addIngredient, saveMeal, deleteMeal, getMeal } = await import(cloud ? './cloud-store.js?v=category1' : './store.js?v=category1');
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const els = {
+  categoryPicker: $('[data-recipe-categories]'), resultsTitle: $('#results-title'),
   search: $('#meal-search'), ingredientList: $('[data-ingredient-list]'), meals: $('[data-meal-grid]'),
   resultCount: $('[data-result-count]'), selectedCount: $('[data-selected-count]'), activeFilters: $('[data-active-filters]'),
   readyOnly: $('#ready-only'), clearSearch: $('.clear-search'), clearFilters: $('.clear-filters'), form: $('[data-meal-form]'), mealDialog: $('[data-meal-dialog]'),
@@ -37,9 +38,13 @@ function textMatches(meal, query) {
   const haystack = normalized([meal.name, ...namesFor(meal)].join(' '));
   return haystack.includes(normalized(query));
 }
+function mealCategory(meal) { return meal?.category === 'to_try' ? 'to_try' : 'archive'; }
+function activeCategory() {
+  return els.categoryPicker?.querySelector('[aria-pressed="true"]')?.dataset.category === 'to_try' ? 'to_try' : 'archive';
+}
 function visibleMeals() {
   const query = els.search.value;
-  return data.meals.map(meal => {
+  return data.meals.filter(meal => mealCategory(meal) === activeCategory()).map(meal => {
     const ids = [...new Set(mealIngredientIds(meal))];
     const missingIds = ids.filter(id => !selected.has(id));
     const matched = ids.length - missingIds.length;
@@ -63,7 +68,18 @@ function imageUrl(meal) {
 }
 function setData(next = listData()) {
   data = { ingredients: next?.ingredients ?? [], meals: next?.meals ?? [] };
+  const showPicker = !guestMode || data.meals.some(meal => mealCategory(meal) === 'to_try');
+  els.categoryPicker.hidden = !showPicker;
+  if (!showPicker) changeCategory('archive');
   renderIngredients(); renderMeals(); renderFormIngredients();
+}
+function changeCategory(category) {
+  const value = category === 'to_try' ? 'to_try' : 'archive';
+  els.categoryPicker.querySelectorAll('[data-category]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.category === value));
+  });
+  els.resultsTitle.textContent = value === 'to_try' ? 'Denemek İstediklerim' : 'Yemeklerin';
+  renderMeals();
 }
 function renderIngredients() {
   const ingredients = [...data.ingredients].sort((a, b) => normalized(a.name).localeCompare(normalized(b.name), 'tr'));
@@ -91,7 +107,7 @@ function renderMeals() {
     }).join('');
   } else {
     const hasFilters = Boolean(els.search.value || selected.size);
-    els.meals.innerHTML = `<div class="empty-state"><span class="empty-mark" aria-hidden="true">${hasFilters ? '⌕' : '✳'}</span><h3>${hasFilters ? 'Uygun tarif bulamadık' : 'Tarif defterin henüz boş'}</h3><p>${hasFilters ? 'Aramayı değiştir veya başka malzemeler seç. Seçtiğin malzemelerden en az birini içeren tarifler burada görünür.' : 'Sevdiğin yemekleri ekle; malzemelerin hazır olduğunda burada buluşalım.'}</p>${hasFilters ? '<button class="button button-dark" type="button" data-action="clear-filters">Aramayı temizle</button>' : guestMode ? '' : '<button class="button button-dark" type="button" data-action="new-meal">İlk yemeğini ekle</button>'}</div>`;
+    els.meals.innerHTML = `<div class="empty-state"><span class="empty-mark" aria-hidden="true">${hasFilters ? '⌕' : '✳'}</span><h3>${hasFilters ? 'Uygun tarif bulamadık' : activeCategory() === 'to_try' ? 'Henüz denenecek tarif yok' : 'Tarif defterin henüz boş'}</h3><p>${hasFilters ? 'Aramayı değiştir veya başka malzemeler seç. Seçtiğin malzemelerden en az birini içeren tarifler burada görünür.' : 'Sevdiğin yemekleri ekle; malzemelerin hazır olduğunda burada buluşalım.'}</p>${hasFilters ? '<button class="button button-dark" type="button" data-action="clear-filters">Aramayı temizle</button>' : guestMode ? '' : '<button class="button button-dark" type="button" data-action="new-meal">İlk yemeğini ekle</button>'}</div>`;
   }
 }
 function renderFormIngredients() {
@@ -105,6 +121,7 @@ function openMealForm(meal = null, photoOnly = false) {
   els.form.dataset.version = meal?.updatedAt ?? ""; els.form.reset(); els.formError.hidden = true; els.formError.textContent = '';
   els.form.elements.id.value = meal?.id ?? '';
   els.form.elements.name.value = meal?.name ?? '';
+  els.form.elements.category.value = meal ? mealCategory(meal) : activeCategory();
   els.form.elements.instructions.value = meal?.instructions ?? '';
   $('[data-dialog-eyebrow]').textContent = meal ? 'Tarif defterini düzenle' : 'Tarif defterine ekle';
   $('#dialog-title').textContent = meal ? 'Yemeği düzenle' : 'Yeni yemek';
@@ -152,7 +169,9 @@ function openDetails(id) {
   if (!meal) return;
   const src = imageUrl(meal);
   const ingredients = namesFor(meal);
-  els.detailContent.innerHTML = `<div class="photo-cover">${src ? `<img class="detail-photo" src="${escapeHTML(src)}" alt="${escapeHTML(meal.name)}">` : '<div class="detail-photo" aria-hidden="true">✳</div>'}${guestMode ? '' : `<button class="edit-photo" type="button" data-action="edit-photo" data-id="${escapeHTML(id)}"><span aria-hidden="true">✎</span> ${src ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</button>`}</div><div class="detail-content"><p class="eyebrow">Tutku ve Ezgi’nin tarifleri</p><h2 id="detail-title">${escapeHTML(meal.name)}</h2><div class="detail-ingredients">${ingredients.map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}</div>${meal.instructions ? `<section class="detail-section"><h3>Hazırlanışı</h3><p>${escapeHTML(meal.instructions)}</p></section>` : '<section class="detail-section"><p>Bu yemek için henüz pişirme notu eklenmemiş.</p></section>'}${guestMode ? '' : `<div class="detail-actions"><button class="button delete-button" type="button" data-action="delete-meal" data-id="${escapeHTML(id)}">Yemeği sil</button><button class="button button-dark" type="button" data-action="edit-meal" data-id="${escapeHTML(id)}">Düzenle</button></div>`}</div>`;
+  const isToTry = meal.category === 'to_try';
+  const notesHTML = escapeHTML(meal.instructions).replace(/https:\/\/www\.instagram\.com\/reel\/[A-Za-z0-9_-]+\/?/g, url => `<a class="recipe-source" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+  els.detailContent.innerHTML = `<div class="photo-cover">${src ? `<img class="detail-photo${isToTry ? ' detail-photo-original' : ''}" src="${escapeHTML(src)}" alt="${escapeHTML(meal.name)}">` : '<div class="detail-photo" aria-hidden="true">✳</div>'}${guestMode ? '' : `<button class="edit-photo" type="button" data-action="edit-photo" data-id="${escapeHTML(id)}"><span aria-hidden="true">✎</span> ${src ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}</button>`}</div><div class="detail-content"><p class="eyebrow">${isToTry ? 'Denemek İstediklerim' : 'Tutku ve Ezgi’nin tarifleri'}</p><h2 id="detail-title">${escapeHTML(meal.name)}</h2><div class="detail-ingredients">${ingredients.map(name => `<span class="meal-tag">${escapeHTML(name)}</span>`).join('')}</div>${meal.instructions ? `<section class="detail-section"><h3>Hazırlanışı</h3><p>${notesHTML}</p></section>` : '<section class="detail-section"><p>Bu yemek için henüz pişirme notu eklenmemiş.</p></section>'}${guestMode ? '' : `<div class="detail-actions"><button class="button delete-button" type="button" data-action="delete-meal" data-id="${escapeHTML(id)}">Yemeği sil</button><button class="button button-dark" type="button" data-action="edit-meal" data-id="${escapeHTML(id)}">Düzenle</button></div>`}</div>`;
   els.detailDialog.showModal();
   els.detailContent.scrollTop = 0;
 }
@@ -199,6 +218,11 @@ document.addEventListener('click', event => {
 });
 
 async function handleClick(event) {
+  const categoryButton = event.target.closest('[data-category]');
+  if (categoryButton && !els.categoryPicker.hidden) {
+    changeCategory(categoryButton.dataset.category);
+    return;
+  }
   const ingredientButton = event.target.closest('[data-ingredient]');
   if (ingredientButton) {
     const id = ingredientButton.dataset.ingredient;
@@ -295,8 +319,11 @@ els.form.addEventListener('submit', async event => {
       showFormError('Önce yeni bir fotoğraf seç veya Vazgeç düğmesine bas.');
       return;
     }
-    await saveMeal({ id, expectedTime:els.form.dataset.version || null, name: els.form.elements.name.value.trim(), instructions: els.form.elements.instructions.value.trim(), ingredientIds, photo: chosenPhoto ?? (removeExistingPhoto ? null : (id ? undefined : null)) });
+    const category = els.form.elements.category.value;
+    if (category === 'archive' && id && mealCategory(data.meals.find(meal => meal.id === id)) === 'to_try' && !window.confirm('Bu tarifi Tariflerimiz kategorisine taşırsan misafirler de görebilir. Devam edilsin mi?')) return;
+    await saveMeal({ id, category, expectedTime:els.form.dataset.version || null, name: els.form.elements.name.value.trim(), instructions: els.form.elements.instructions.value.trim(), ingredientIds, photo: chosenPhoto ?? (removeExistingPhoto ? null : (id ? undefined : null)) });
     els.mealDialog.close(); await refresh();
+    if (category !== activeCategory()) changeCategory(category);
     toast(photoOnly ? 'Fotoğraf güncellendi.' : id ? 'Tarif güncellendi.' : 'Yemek tarif defterine eklendi.');
     if (photoOnly) openDetails(id);
   } catch (error) {

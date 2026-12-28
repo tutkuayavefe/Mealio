@@ -142,8 +142,9 @@ export async function addIngredient(name) {
   return ingredient;
 }
 
-export async function saveMeal({ id, name, instructions = "", ingredientIds, photo } = {}) {
+export async function saveMeal({ id, name, instructions = "", ingredientIds, photo, category } = {}) {
   const normalized = normalizeName(name);
+  if (category !== undefined && category !== "archive" && category !== "to_try") throw new TypeError("Invalid recipe category.");
   if (typeof instructions !== "string") throw new TypeError("Instructions must be a string.");
   if (!Array.isArray(ingredientIds) || ingredientIds.length === 0 || ingredientIds.some((item) => typeof item !== "string")) {
     throw new TypeError("A meal must have at least one valid ingredient ID.");
@@ -174,6 +175,7 @@ export async function saveMeal({ id, name, instructions = "", ingredientIds, pho
     id: id || makeId(),
     ...normalized,
     instructions: instructions.trim(),
+    category: category ?? previous?.category ?? "archive",
     ingredientIds: uniqueIngredientIds,
     createdAt: previous?.createdAt || now,
     updatedAt: now,
